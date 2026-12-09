@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SimplyLegal: legal information search (concept)</title>
+<meta name="description" content="Concept demo: AI-assisted legal information search with cited sources.">
+<script>
+/* Set theme and text size before first paint to avoid a flash. */
+try {
+  var t = localStorage.getItem('pl-theme');
+  if (!t) t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', t);
+  var s = localStorage.getItem('pl-size');
+  if (s) document.documentElement.setAttribute('data-size', s);
+} catch (e) {}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#results">Skip to results</a>
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="./">
+      <svg class="brand-mark" width="36" height="36" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" class="bm-bg"/><g class="bm-line" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 6.5V23.5"/><path d="M8.5 11C11.5 9.6 14 10.2 16 11.6S20.5 9.6 23.5 11"/><path d="M8.5 11L5 19H12Z"/><path d="M23.5 11L20 19H27Z"/><path d="M5 19H12A3.5 3.5 0 0 1 5 19Z"/><path d="M20 19H27A3.5 3.5 0 0 1 20 19Z"/><path d="M11.5 26C11.5 24.2 13.5 23.2 16 23.2S20.5 24.2 20.5 26Z"/></g></svg>
+      <span class="brand-name">SimplyLegal</span>
+    </a>
+    <nav aria-label="Main" class="main-nav">
+      <a href="#topics" id="nav-topics">Browse topics</a>
+      <a href="#sources-section" data-filter="guide">Guides</a>
+      <a href="#sources-section" data-filter="template">Templates</a>
+    </nav>
+    <div class="tools">
+      <div class="size" role="group" aria-label="Text size">
+        <button type="button" id="size-down" aria-label="Decrease text size">A&minus;</button>
+        <button type="button" id="size-up" aria-label="Increase text size">A+</button>
+      </div>
+      <button type="button" id="theme-toggle" class="theme" aria-pressed="false">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 9.6A5.7 5.7 0 0 1 6.4 2.5a5.7 5.7 0 1 0 7.1 7.1z" fill="currentColor"/></svg>
+        Dark mode
+      </button>
+    </div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="container hero-inner">
+    <div class="hero-copy">
+      <p class="kicker">Free legal information</p>
+      <h1>What’s your legal question?</h1>
+      <p class="lede">Ask in your own words. You get a short answer in plain English, with every claim linked to the law behind it.</p>
+
+      <form id="search-form" class="search-form" role="search" novalidate>
+        <div class="field">
+          <label for="q">Your question</label>
+          <input id="q" name="q" type="text" autocomplete="off" value="Can my landlord increase rent during a fixed-term lease?">
+        </div>
+        <button type="submit" class="btn btn-primary btn-search">Search</button>
+      </form>
+
+      <p class="jurisdiction">Showing law for <strong id="jur-name">New South Wales</strong> &middot; <button type="button" id="jur-open" class="linklike" aria-expanded="false" aria-controls="jur-panel">Change jurisdiction</button></p>
+      <div id="jur-panel" class="panel jur-panel" hidden>
+        <form id="jur-form" novalidate>
+          <label for="jur-select" class="panel-label">Jurisdiction</label>
+          <div class="jur-row">
+            <div class="select-wrap"><select id="jur-select"></select></div>
+            <button type="submit" class="btn btn-primary">Apply</button>
+            <button type="button" id="jur-cancel" class="linklike">Cancel</button>
+          </div>
+          <p class="small">New South Wales is the only jurisdiction available in this demo. The others are coming soon.</p>
+        </form>
+      </div>
+      <div class="try" id="topics">
+        <span class="try-label">Try:</span>
+        <div id="suggestions" class="try-list"></div>
+      </div>
+      <p class="guide-prompt">Not sure how to ask? <button type="button" id="guide-open" class="linklike" aria-expanded="false" aria-controls="guide">Answer 2 or 3 quick questions</button></p>
+      <section id="guide" class="card guide" aria-labelledby="guide-title" hidden>
+      <form id="guide-form" novalidate>
+        <p id="guide-step" class="step-label"></p>
+        <fieldset class="guide-fieldset">
+          <legend id="guide-title"></legend>
+          <div id="guide-options" class="options"></div>
+        </fieldset>
+        <p id="guide-error" class="error" role="alert" hidden>Choose an option to continue.</p>
+        <div class="guide-actions">
+          <button type="button" id="guide-back" class="btn btn-ghost">Back</button>
+          <button type="submit" id="guide-next" class="btn btn-primary">Next</button>
+          <button type="button" id="guide-cancel" class="linklike">Cancel</button>
+        </div>
+      </form>
+    </section>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+    </div>
+
+    <div class="hero-art" aria-hidden="true">
+      <svg class="scales" viewBox="0 0 280 320" width="280" height="320" fill="none" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+        <path class="scales-fill" d="M6 170H94A44 44 0 0 1 6 170Z"/>
+        <path class="scales-fill" d="M186 170H274A44 44 0 0 1 186 170Z"/>
+        <path class="scales-fill" d="M72 312C72 282 102 262 140 262S208 282 208 312Z"/>
+        <path d="M140 22V262"/>
+        <path d="M50 66C80 52 110 58 140 72S200 52 230 66"/>
+        <path d="M50 66L6 170H94Z"/>
+        <path d="M230 66L186 170H274Z"/>
+        <path d="M6 170H94A44 44 0 0 1 6 170Z"/>
+        <path d="M186 170H274A44 44 0 0 1 186 170Z"/>
+        <path d="M72 312C72 282 102 262 140 262S208 282 208 312Z"/>
+      </svg>
+    </div>
+  </div>
+
+</section>
+
+<main id="results" class="container layout" tabindex="-1">
+  <aside class="sidebar">
+    <nav aria-label="Topic path">
+      <h2 class="eyebrow">Where you are</h2>
+      <ol id="topic-path" class="path"></ol>
+    </nav>
+    <nav aria-label="Related questions">
+      <h2 class="eyebrow">People also ask</h2>
+      <ul id="related" class="related"></ul>
+    </nav>
+  </aside>
+
+  <div class="content">
+    <section id="answer-card" class="card answer" aria-labelledby="answer-h" hidden>
+      <div class="answer-top">
+        <span class="badge"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1l1.4 3.6L12 6l-3.6 1.4L7 11 5.6 7.4 2 6l3.6-1.4z" fill="currentColor"/></svg>AI-assisted summary</span>
+        <div class="seg" role="group" aria-label="Answer wording">
+          <button type="button" id="mode-plain" aria-pressed="true">Plain English</button>
+          <button type="button" id="mode-legal" aria-pressed="false">Legal wording</button>
+        </div>
+      </div>
+      <h2 id="answer-h" tabindex="-1">Short answer</h2>
+      <p id="answer-text" class="answer-text"></p>
+      <div class="next">
+        <h3>What to check next</h3>
+        <ol id="steps"></ol>
+      </div>
+      <div class="answer-foot">
+        <p class="small">Summarised from the sources below. General legal information, not legal advice.
+          <span class="sim">In this demo the answers are pre-written. In a live product they would be generated from the sources by a model.</span></p>
+        <div class="feedback">
+          <button type="button" class="btn btn-ghost" data-fb="Helpful" aria-pressed="false">Helpful</button>
+          <button type="button" class="btn btn-ghost" data-fb="Not helpful" aria-pressed="false">Not helpful</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="followup" class="card follow" aria-labelledby="follow-h" hidden>
+      <h2 id="follow-h">Ask a follow-up</h2>
+      <div id="thread" class="thread" role="log" aria-live="polite" aria-relevant="additions"></div>
+      <div id="follow-chips" class="try-list"></div>
+      <form id="follow-form" class="follow-form" novalidate>
+        <label for="fq" class="sr-only">Follow-up question</label>
+        <input id="fq" type="text" autocomplete="off" placeholder="For example: how much notice is required?">
+        <button type="submit" class="btn btn-primary">Ask</button>
+      </form>
+    </section>
+
+    <section id="sources-section" aria-labelledby="src-h" hidden>
+      <div class="sources-head">
+        <h2 id="src-h">Sources</h2>
+        <p id="sources-count" class="small"></p>
+      </div>
+      <div id="type-filters" class="pills" role="group" aria-label="Filter sources by type"></div>
+      <ul id="source-list" class="source-list"></ul>
+    </section>
+
+    <section id="empty" class="card empty" hidden>
+      <h2>No match for that question yet</h2>
+      <p>This demo covers <strong>rent increases</strong>, <strong>bonds</strong>, <strong>ending a lease</strong> and <strong>repairs</strong> in NSW. Try one of these:</p>
+      <div id="empty-suggestions" class="try-list"></div>
+    </section>
+  </div>
+
+  <aside id="reader" class="reader" aria-labelledby="reader-title" tabindex="-1" hidden>
+    <div class="reader-head">
+      <p id="reader-pos" class="eyebrow"></p>
+      <button type="button" id="reader-close" class="btn btn-ghost">Close</button>
+    </div>
+    <div id="reader-tags" class="tags"></div>
+    <h2 id="reader-title"></h2>
+    <h3 class="mini">Why we cited this</h3>
+    <p id="reader-why"></p>
+    <h3 class="mini">Key passage <span class="sample">(paraphrased sample)</span></h3>
+    <blockquote id="reader-passage" class="passage"></blockquote>
+    <div class="reader-nav">
+      <button type="button" id="reader-prev" class="btn btn-ghost">Previous</button>
+      <button type="button" id="reader-next" class="btn btn-ghost">Next</button>
+    </div>
+    <p class="small">The full source text opens in the live product.</p>
+  </aside>
+</main>
+<div id="scrim" class="scrim" hidden></div>
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <p class="footer-brand">SimplyLegal</p>
+    <p>A concept demo of AI-assisted legal information search. Sample content is paraphrased for demonstration. It is general information, not legal advice. Check every legal statement against official NSW legislation before relying on it.</p>
+  </div>
+</footer>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
